@@ -145,8 +145,13 @@ def target_frac(direction: int, ret24: float) -> float:
     return direction * min(MAX_FRAC_PER_SYMBOL, frac)
 
 
-def floor_qty(qty: float) -> str:
-    return f"{math.floor(qty * 1e6) / 1e6:.6f}"
+QTY_STEP = {"BTC": (1e-5, 5), "ETH": (1e-4, 4), "SOL": (1e-2, 2)}
+
+
+def floor_qty(symbol: str, qty: float) -> str:
+    coin = symbol.split("-PERP.")[0]
+    step, decimals = QTY_STEP.get(coin, (1e-6, 6))
+    return f"{math.floor(qty / step + 1e-9) * step:.{decimals}f}"
 
 
 def place(symbol: str, side: str, notional: float | None, qty: str | None,
@@ -245,7 +250,7 @@ def run_pass(dry: bool, flatten: bool) -> int:
                 close_qty = min(abs(qty), abs(step) / price)
                 if flatten and slices == 1:
                     close_qty = abs(qty)
-                ok = place(symbol, side, None, floor_qty(close_qty), tag, dry)
+                ok = place(symbol, side, None, floor_qty(symbol, close_qty), tag, dry)
                 qty -= math.copysign(close_qty, qty)
             else:
                 ok = place(symbol, side, abs(step), None, tag, dry)
